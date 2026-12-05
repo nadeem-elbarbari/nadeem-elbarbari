@@ -42,8 +42,9 @@
 <h3>📊 GitHub Stats</h3>
 
 <div align="center">
-  <img height="165em" src="https://github-readme-stats.vercel.app/api?username=nadeem-elbarbari&show_icons=true&theme=tokyonight&hide_border=true&bg_color=0D1117" />
-  <img height="165em" src="https://github-readme-stats.vercel.app/api/top-langs/?username=nadeem-elbarbari&layout=compact&theme=tokyonight&hide_border=true&bg_color=0D1117" />
+  <img src="https://github-readme-streak-stats.herokuapp.com/?user=nadeem-elbarbari&theme=tokyonight&hide_border=true&background=0D1117" />
+  <br/><br/>
+  <img src="https://github-readme-activity-graph.vercel.app/graph?username=nadeem-elbarbari&bg_color=0D1117&color=38BDF8&line=3B82F6&point=06B6D4&area=true&area_color=3B82F6&hide_border=true" width="100%" />
 </div>
 
 <br/>

@@ -6,6 +6,8 @@ param(
     [Parameter(Mandatory)]
     [int]$CommitYear,
     [Parameter(Mandatory)]
+    [int]$RollingCommits,
+    [Parameter(Mandatory)]
     [int]$YearToDateCommits
 )
 
@@ -39,6 +41,7 @@ foreach ($card in $cards.GetEnumerator()) {
         $commitValue = $inner.SelectSingleNode(".//*[@data-testid='commits']")
         $rollingLabel = 'Commits (past 12 months):'
         $commitValue.PreviousSibling.InnerText = $rollingLabel
+        $commitValue.InnerText = [string]$RollingCommits
         $commitRow = $commitValue.ParentNode.ParentNode
         $yearRow = $commitRow.CloneNode($true)
         $yearValue = $yearRow.SelectSingleNode(".//*[@data-testid='commits']")
@@ -62,7 +65,7 @@ foreach ($card in $cards.GetEnumerator()) {
         }
 
         $description = $inner.SelectSingleNode("./*[@id='descId']")
-        $description.InnerText = ($description.InnerText -replace 'Total Commits\s+\(last year\)\s*:', $rollingLabel) + ", $yearLabel $YearToDateCommits"
+        $description.InnerText = ($description.InnerText -replace 'Total Commits\s+\(last year\)\s*:[^,]*', "$rollingLabel $RollingCommits") + ", $yearLabel $YearToDateCommits"
         $height += $rowSpacing
         $inner.SetAttribute('viewBox', "0 0 $width $height")
     }

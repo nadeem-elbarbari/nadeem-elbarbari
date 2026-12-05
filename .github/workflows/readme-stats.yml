@@ -52,19 +52,32 @@ jobs:
 
       - name: Format equal-sized cards
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PROFILE_STATS_TOKEN || github.token }}
           PROFILE_OWNER: ${{ github.repository_owner }}
         shell: pwsh
         run: |
           $now = [DateTime]::UtcNow
           $from = "$($now.Year)-01-01T00:00:00Z"
           $to = $now.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
-          $query = 'query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) { contributionsCollection(from: $from, to: $to) { totalCommitContributions } } }'
-          $commits = gh api graphql -f "query=$query" -f "login=$env:PROFILE_OWNER" -f "from=$from" -f "to=$to" --jq '.data.user.contributionsCollection.totalCommitContributions'
-          if ($LASTEXITCODE -ne 0 -or "$commits" -notmatch '^\d+$') {
-            throw "Could not read current-year commit contributions"
+          $query = @'
+          query($login: String!, $from: DateTime!, $to: DateTime!) {
+            user(login: $login) {
+              rolling: contributionsCollection { totalCommitContributions }
+              yearToDate: contributionsCollection(from: $from, to: $to) { totalCommitContributions }
+            }
           }
-          ./.github/scripts/format-stats-cards.ps1 -SourceDirectory card-input -OutputDirectory assets -CommitYear $now.Year -YearToDateCommits $commits
+          '@
+          $response = gh api graphql -f "query=$query" -f "login=$env:PROFILE_OWNER" -f "from=$from" -f "to=$to"
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not read commit contributions from GitHub'
+          }
+          $counts = ($response | ConvertFrom-Json).data.user
+          $rolling = $counts.rolling.totalCommitContributions
+          $yearToDate = $counts.yearToDate.totalCommitContributions
+          if ("$rolling" -notmatch '^\d+$' -or "$yearToDate" -notmatch '^\d+$') {
+            throw 'GitHub did not return both commit counts'
+          }
+          ./.github/scripts/format-stats-cards.ps1 -SourceDirectory card-input -OutputDirectory assets -CommitYear $now.Year -RollingCommits $rolling -YearToDateCommits $yearToDate
 
       - name: Publish updated cards
         run: |

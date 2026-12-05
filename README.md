@@ -47,10 +47,4 @@
   <img src="https://github-readme-activity-graph.vercel.app/graph?username=nadeem-elbarbari&bg_color=0D1117&color=38BDF8&line=3B82F6&point=06B6D4&area=true&area_color=3B82F6&hide_border=true" width="100%" />
 </div>
 
-<br/>
-
-<div align="center">
-  <img src="https://github-readme-streak-stats.herokuapp.com/?user=nadeem-elbarbari&theme=tokyonight&hide_border=true&background=0D1117" />
-</div>
-
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:06B6D4,50:3B82F6,100:0F172A&height=100&section=footer" width="100%" />

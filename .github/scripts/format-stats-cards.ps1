@@ -4,11 +4,7 @@ param(
     [Parameter(Mandatory)]
     [string]$OutputDirectory,
     [Parameter(Mandatory)]
-    [int]$CommitYear,
-    [Parameter(Mandatory)]
-    [int]$RollingCommits,
-    [Parameter(Mandatory)]
-    [int]$YearToDateCommits
+    [int]$RollingCommits
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,32 +38,9 @@ foreach ($card in $cards.GetEnumerator()) {
         $rollingLabel = 'Commits (past 12 months):'
         $commitValue.PreviousSibling.InnerText = $rollingLabel
         $commitValue.InnerText = [string]$RollingCommits
-        $commitRow = $commitValue.ParentNode.ParentNode
-        $yearRow = $commitRow.CloneNode($true)
-        $yearValue = $yearRow.SelectSingleNode(".//*[@data-testid='commits']")
-        $yearLabel = "Commits since Jan 1, ${CommitYear}:"
-        $yearValue.PreviousSibling.InnerText = $yearLabel
-        $yearValue.SetAttribute('data-testid', 'year-to-date-commits')
-        $yearValue.InnerText = [string]$YearToDateCommits
-
-        $rows = $commitRow.ParentNode
-        $firstY = [double]([regex]::Match($rows.FirstChild.GetAttribute('transform'), '[\d.]+(?=\))').Value)
-        $commitY = [double]([regex]::Match($commitRow.GetAttribute('transform'), '[\d.]+(?=\))').Value)
-        $rowSpacing = $commitY - $firstY
-        if ($rowSpacing -le 0) {
-            throw 'Could not determine the stats card row spacing'
-        }
-
-        [void]$rows.InsertAfter($yearRow, $commitRow)
-        for ($row = $yearRow; $null -ne $row; $row = $row.NextSibling) {
-            $y = [double]([regex]::Match($row.GetAttribute('transform'), '[\d.]+(?=\))').Value)
-            $row.SetAttribute('transform', "translate(0, $($y + $rowSpacing))")
-        }
 
         $description = $inner.SelectSingleNode("./*[@id='descId']")
-        $description.InnerText = ($description.InnerText -replace 'Total Commits\s+\(last year\)\s*:[^,]*', "$rollingLabel $RollingCommits") + ", $yearLabel $YearToDateCommits"
-        $height += $rowSpacing
-        $inner.SetAttribute('viewBox', "0 0 $width $height")
+        $description.InnerText = $description.InnerText -replace 'Total Commits\s+\(last year\)\s*:[^,]*', "$rollingLabel $RollingCommits"
     }
 
     $scale = [Math]::Min(($tileWidth - 2 * $inset) / $width, ($tileHeight - 2 * $inset) / $height)

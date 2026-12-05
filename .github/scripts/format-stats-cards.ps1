@@ -37,10 +37,12 @@ foreach ($card in $cards.GetEnumerator()) {
     $height = [double]$viewBox[3]
     if ($card.Key -eq 'github-stats.svg') {
         $commitValue = $inner.SelectSingleNode(".//*[@data-testid='commits']")
+        $rollingLabel = 'Commits (past 12 months):'
+        $commitValue.PreviousSibling.InnerText = $rollingLabel
         $commitRow = $commitValue.ParentNode.ParentNode
         $yearRow = $commitRow.CloneNode($true)
         $yearValue = $yearRow.SelectSingleNode(".//*[@data-testid='commits']")
-        $yearLabel = "Commits in ${CommitYear}:"
+        $yearLabel = "Commits since Jan 1, ${CommitYear}:"
         $yearValue.PreviousSibling.InnerText = $yearLabel
         $yearValue.SetAttribute('data-testid', 'year-to-date-commits')
         $yearValue.InnerText = [string]$YearToDateCommits
@@ -60,7 +62,7 @@ foreach ($card in $cards.GetEnumerator()) {
         }
 
         $description = $inner.SelectSingleNode("./*[@id='descId']")
-        $description.InnerText += ", $yearLabel $YearToDateCommits"
+        $description.InnerText = ($description.InnerText -replace 'Total Commits\s+\(last year\)\s*:', $rollingLabel) + ", $yearLabel $YearToDateCommits"
         $height += $rowSpacing
         $inner.SetAttribute('viewBox', "0 0 $width $height")
     }

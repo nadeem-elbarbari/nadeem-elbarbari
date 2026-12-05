@@ -9,7 +9,8 @@ $ErrorActionPreference = 'Stop'
 $svgNamespace = 'http://www.w3.org/2000/svg'
 $tileWidth = 510
 $tileHeight = 216
-$inset = 12
+$gutter = 4
+$inset = 16
 $cards = [ordered]@{
     'github-stats.svg' = 'GitHub stats'
     'github-top-languages.svg' = 'Most used languages'
@@ -46,7 +47,7 @@ foreach ($card in $cards.GetEnumerator()) {
 
     $tile = [xml]@"
 <svg xmlns="$svgNamespace" width="$tileWidth" height="$tileHeight" viewBox="0 0 $tileWidth $tileHeight" role="img" aria-label="$($card.Value)">
-    <rect x="0.5" y="0.5" width="$($tileWidth - 1)" height="$($tileHeight - 1)" rx="28" fill="#0B1220" stroke="#1E293B"/>
+    <rect x="$($gutter + 0.5)" y="$($gutter + 0.5)" width="$($tileWidth - 2 * $gutter - 1)" height="$($tileHeight - 2 * $gutter - 1)" rx="28" fill="#0B1220" stroke="#1E293B"/>
 </svg>
 "@
     [void]$tile.DocumentElement.AppendChild($tile.ImportNode($inner, $true))

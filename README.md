@@ -45,6 +45,11 @@
 
 <br/><br/>
 
+<img height="190" alt="GitHub stats" src="assets/github-stats.svg" />
+<img height="190" alt="Top languages" src="assets/github-top-languages.svg" />
+
+<br/>
+
 <img height="190" alt="Streak" src="https://streak-stats.demolab.com/?user=nadeem-elbarbari&border_radius=28&background=0B1220&border=1E293B&stroke=1E293B&ring=3B82F6&fire=06B6D4&currStreakLabel=38BDF8&currStreakNum=F8FAFC&sideNums=F8FAFC&sideLabels=94A3B8&dates=64748B" />
 
 </div>

@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/readme-stats.yml
+      - .github/scripts/format-stats-cards.ps1
 
 permissions:
   contents: write
@@ -28,21 +29,34 @@ jobs:
         uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
         with:
           card: stats
-          options: username=${{ github.repository_owner }}&show_icons=true&border_radius=28&bg_color=0B1220&border_color=1E293B&title_color=38BDF8&text_color=CBD5E1&icon_color=06B6D4
-          path: assets/github-stats.svg
+          options: username=${{ github.repository_owner }}&show_icons=true&title_color=38BDF8&text_color=CBD5E1&icon_color=06B6D4&ring_color=38BDF8&disable_animations=true
+          path: card-input/github-stats.svg
           fail_on_error: "true"
 
       - name: Generate top languages card
         uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
         with:
           card: top-langs
-          options: username=${{ github.repository_owner }}&layout=compact&border_radius=28&bg_color=0B1220&border_color=1E293B&title_color=38BDF8&text_color=CBD5E1
-          path: assets/github-top-languages.svg
+          options: username=${{ github.repository_owner }}&layout=compact&title_color=38BDF8&text_color=CBD5E1&disable_animations=true
+          path: card-input/github-top-languages.svg
           fail_on_error: "true"
+
+      - name: Fetch contribution streak
+        env:
+          PROFILE_OWNER: ${{ github.repository_owner }}
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 20 --get \
+            --data-urlencode "user=$PROFILE_OWNER" \
+            'https://streak-stats.demolab.com/?hide_border=true&background=00000000&stroke=1E293B&ring=3B82F6&fire=06B6D4&currStreakLabel=38BDF8&currStreakNum=F8FAFC&sideNums=F8FAFC&sideLabels=94A3B8&dates=64748B&disable_animations=true' \
+            --output card-input/github-streak.svg
+
+      - name: Format equal-sized cards
+        shell: pwsh
+        run: ./.github/scripts/format-stats-cards.ps1 -SourceDirectory card-input -OutputDirectory assets
 
       - name: Publish updated cards
         run: |
-          git add -- assets/github-stats.svg assets/github-top-languages.svg
+          git add -- assets/github-stats.svg assets/github-top-languages.svg assets/github-streak.svg
           if git diff --cached --quiet; then
             exit 0
           fi

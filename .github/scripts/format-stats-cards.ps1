@@ -1,0 +1,55 @@
+param(
+    [Parameter(Mandatory)]
+    [string]$SourceDirectory,
+    [Parameter(Mandatory)]
+    [string]$OutputDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+$svgNamespace = 'http://www.w3.org/2000/svg'
+$tileWidth = 510
+$tileHeight = 216
+$inset = 12
+$cards = [ordered]@{
+    'github-stats.svg' = 'GitHub stats'
+    'github-top-languages.svg' = 'Most used languages'
+    'github-streak.svg' = 'Contribution streak'
+}
+
+foreach ($card in $cards.GetEnumerator()) {
+    $source = [xml](Get-Content -LiteralPath (Join-Path $SourceDirectory $card.Key) -Raw)
+    $inner = $source.DocumentElement
+    if ($inner.LocalName -ne 'svg' -or $inner.NamespaceURI -ne $svgNamespace) {
+        throw "Expected an SVG for $($card.Key)"
+    }
+
+    $viewBox = $inner.GetAttribute('viewBox').Trim() -split '[\s,]+'
+    if ($viewBox.Count -ne 4 -or [double]$viewBox[2] -le 0 -or [double]$viewBox[3] -le 0) {
+        throw "Invalid viewBox for $($card.Key)"
+    }
+
+    $width = [double]$viewBox[2]
+    $height = [double]$viewBox[3]
+    $scale = [Math]::Min(($tileWidth - 2 * $inset) / $width, ($tileHeight - 2 * $inset) / $height)
+    $scaledWidth = [Math]::Round($width * $scale, 2)
+    $scaledHeight = [Math]::Round($height * $scale, 2)
+
+    $background = $inner.SelectSingleNode("./*[@data-testid='card-bg']")
+    if ($null -ne $background) {
+        [void]$inner.RemoveChild($background)
+    }
+
+    $inner.SetAttribute('x', [string](($tileWidth - $scaledWidth) / 2))
+    $inner.SetAttribute('y', [string](($tileHeight - $scaledHeight) / 2))
+    $inner.SetAttribute('width', [string]$scaledWidth)
+    $inner.SetAttribute('height', [string]$scaledHeight)
+
+    $tile = [xml]@"
+<svg xmlns="$svgNamespace" width="$tileWidth" height="$tileHeight" viewBox="0 0 $tileWidth $tileHeight" role="img" aria-label="$($card.Value)">
+    <rect x="0.5" y="0.5" width="$($tileWidth - 1)" height="$($tileHeight - 1)" rx="28" fill="#0B1220" stroke="#1E293B"/>
+</svg>
+"@
+    [void]$tile.DocumentElement.AppendChild($tile.ImportNode($inner, $true))
+    $path = Join-Path $OutputDirectory $card.Key
+    $tile.Save($path)
+}

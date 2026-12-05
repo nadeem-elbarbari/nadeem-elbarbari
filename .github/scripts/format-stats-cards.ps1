@@ -2,7 +2,11 @@ param(
     [Parameter(Mandatory)]
     [string]$SourceDirectory,
     [Parameter(Mandatory)]
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [Parameter(Mandatory)]
+    [int]$CommitYear,
+    [Parameter(Mandatory)]
+    [int]$YearToDateCommits
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +35,36 @@ foreach ($card in $cards.GetEnumerator()) {
 
     $width = [double]$viewBox[2]
     $height = [double]$viewBox[3]
+    if ($card.Key -eq 'github-stats.svg') {
+        $commitValue = $inner.SelectSingleNode(".//*[@data-testid='commits']")
+        $commitRow = $commitValue.ParentNode.ParentNode
+        $yearRow = $commitRow.CloneNode($true)
+        $yearValue = $yearRow.SelectSingleNode(".//*[@data-testid='commits']")
+        $yearLabel = "Commits in ${CommitYear}:"
+        $yearValue.PreviousSibling.InnerText = $yearLabel
+        $yearValue.SetAttribute('data-testid', 'year-to-date-commits')
+        $yearValue.InnerText = [string]$YearToDateCommits
+
+        $rows = $commitRow.ParentNode
+        $firstY = [double]([regex]::Match($rows.FirstChild.GetAttribute('transform'), '[\d.]+(?=\))').Value)
+        $commitY = [double]([regex]::Match($commitRow.GetAttribute('transform'), '[\d.]+(?=\))').Value)
+        $rowSpacing = $commitY - $firstY
+        if ($rowSpacing -le 0) {
+            throw 'Could not determine the stats card row spacing'
+        }
+
+        [void]$rows.InsertAfter($yearRow, $commitRow)
+        for ($row = $yearRow; $null -ne $row; $row = $row.NextSibling) {
+            $y = [double]([regex]::Match($row.GetAttribute('transform'), '[\d.]+(?=\))').Value)
+            $row.SetAttribute('transform', "translate(0, $($y + $rowSpacing))")
+        }
+
+        $description = $inner.SelectSingleNode("./*[@id='descId']")
+        $description.InnerText += ", $yearLabel $YearToDateCommits"
+        $height += $rowSpacing
+        $inner.SetAttribute('viewBox', "0 0 $width $height")
+    }
+
     $scale = [Math]::Min(($tileWidth - 2 * $inset) / $width, ($tileHeight - 2 * $inset) / $height)
     $scaledWidth = [Math]::Round($width * $scale, 2)
     $scaledHeight = [Math]::Round($height * $scale, 2)

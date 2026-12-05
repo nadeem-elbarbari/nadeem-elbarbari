@@ -29,7 +29,7 @@ jobs:
         uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
         with:
           card: stats
-          options: username=${{ github.repository_owner }}&show_icons=true&title_color=38BDF8&text_color=CBD5E1&icon_color=06B6D4&ring_color=38BDF8&disable_animations=true
+          options: username=${{ github.repository_owner }}&show_icons=true&line_height=20&title_color=38BDF8&text_color=CBD5E1&icon_color=06B6D4&ring_color=38BDF8&disable_animations=true
           path: card-input/github-stats.svg
           fail_on_error: "true"
 
@@ -51,8 +51,20 @@ jobs:
             --output card-input/github-streak.svg
 
       - name: Format equal-sized cards
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROFILE_OWNER: ${{ github.repository_owner }}
         shell: pwsh
-        run: ./.github/scripts/format-stats-cards.ps1 -SourceDirectory card-input -OutputDirectory assets
+        run: |
+          $now = [DateTime]::UtcNow
+          $from = "$($now.Year)-01-01T00:00:00Z"
+          $to = $now.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
+          $query = 'query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) { contributionsCollection(from: $from, to: $to) { totalCommitContributions } } }'
+          $commits = gh api graphql -f "query=$query" -f "login=$env:PROFILE_OWNER" -f "from=$from" -f "to=$to" --jq '.data.user.contributionsCollection.totalCommitContributions'
+          if ($LASTEXITCODE -ne 0 -or "$commits" -notmatch '^\d+$') {
+            throw "Could not read current-year commit contributions"
+          }
+          ./.github/scripts/format-stats-cards.ps1 -SourceDirectory card-input -OutputDirectory assets -CommitYear $now.Year -YearToDateCommits $commits
 
       - name: Publish updated cards
         run: |

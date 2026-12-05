@@ -1,0 +1,53 @@
+name: Update GitHub stats cards
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/readme-stats.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-stats
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+
+      - name: Generate stats card
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&border_radius=28&bg_color=0B1220&border_color=1E293B&title_color=38BDF8&text_color=CBD5E1&icon_color=06B6D4
+          path: assets/github-stats.svg
+          fail_on_error: "true"
+
+      - name: Generate top languages card
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&border_radius=28&bg_color=0B1220&border_color=1E293B&title_color=38BDF8&text_color=CBD5E1
+          path: assets/github-top-languages.svg
+          fail_on_error: "true"
+
+      - name: Publish updated cards
+        run: |
+          git add -- assets/github-stats.svg assets/github-top-languages.svg
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh GitHub stats cards"
+          git pull --rebase origin main
+          git push origin HEAD:main
